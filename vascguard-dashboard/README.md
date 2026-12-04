@@ -1,16 +1,26 @@
-# React + Vite
+# Pulse Pathway Pioneer
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+ออกแบบหน้าเว็บไซต์ ในรูปแบบ Landscape ที่หน้าเว็บนี้จะแทนหน้าหน้าของ Robot ตามภาพ โดยเว็บนี้จะเชื่อมต่อกับ Hardware ที่ปลายนิ้วของหุ่น เพื่อตรวจสัญญาณชีพจร และอุณหภูมิ เพื่อวิเคราะห์ความเสี่ยงโรคหลอดเลือด
 
-Currently, two official plugins are available:
+ซึ่ง Screen flow จะเป็นไปตามภาพแนบ  ช่วยออกแบบหน้าเว็บที่ดูทันสมัยใช้งานง่าย ผ่านการคลิกปุ่มแบบ Touch screen อ้างอิงให้เป็นการแพทย์สมัยใหม่
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+This project was built with [Lovable](https://lovable.dev).
 
-## React Compiler
+## Build with Lovable
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/01260dd2-3ad8-4277-8177-4d5e0bc37e3e).
 
-## Expanding the Oxlint configuration
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+
+```sh
+git clone <this-repository-url>
+cd <repository-name>
+npm i
+npm run dev
+```
