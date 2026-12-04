@@ -16,13 +16,15 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 // Everywhere else (Lovable, local) the default cloudflare target is kept.
 const vercelOutputDir = fileURLToPath(new URL("../.vercel/output", import.meta.url));
 
-export default defineConfig({
+const options: Parameters<typeof defineConfig>[0] = {
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  ...(process.env["VERCEL"] === "1"
-    ? { nitro: { preset: "vercel", output: { dir: vercelOutputDir } } }
-    : {}),
-});
+};
+if (process.env["VERCEL"] === "1") {
+  options.nitro = { preset: "vercel", output: { dir: vercelOutputDir } };
+}
+
+export default defineConfig(options);
