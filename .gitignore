@@ -14,6 +14,9 @@ dist/
 *.log
 npm-debug.log*
 
+# Firmware Wi-Fi credentials (copy secrets.example.h to secrets.h)
+secrets.h
+
 # OS Files
 .DS_Store
 Thumbs.db

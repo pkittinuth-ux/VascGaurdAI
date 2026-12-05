@@ -19,9 +19,18 @@ function MeasuringPage(): ReactNode {
   const navigate = useNavigate();
   const samples = useRef<Array<Reading>>([]);
 
+  // Tell the board to record for this run, and to stop if the page is left early.
+  const { startRecording, stopRecording } = sensor;
   useEffect(() => {
-    if (sensor.live !== null) {
-      samples.current.push(sensor.live);
+    startRecording(MEASURE_SECONDS);
+    return stopRecording;
+  }, [startRecording, stopRecording]);
+
+  // Only keep samples with a pulse on both sides: the sensor reports 0 until it finds a beat.
+  useEffect(() => {
+    const r = sensor.live;
+    if (r !== null && r.hrLeft > 0 && r.hrRight > 0) {
+      samples.current.push(r);
     }
   }, [sensor.live]);
 

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/intro")({
 });
 
 function IntroPage(): ReactNode {
-  const { url, setUrl } = useSession();
+  const { topic, setTopic } = useSession();
   const navigate = useNavigate();
   return (
     <Shell>
@@ -49,14 +49,14 @@ function IntroPage(): ReactNode {
             </TouchButton>
           </div>
           <label className="mt-[clamp(0.75rem,3vmin,1.5rem)] flex flex-wrap items-center gap-2 text-fluid-sm text-muted-foreground">
-            <Plug className="size-[1.1em]" /> อุปกรณ์:
+            <Plug className="size-[1.1em]" /> MQTT topic:
             <input
-              value={url}
+              value={topic}
               onChange={(e) => {
-                setUrl(e.target.value);
+                setTopic(e.target.value);
               }}
-              className="glass w-[min(100%,16rem)] min-w-0 rounded-lg px-3 py-1 font-mono text-xs text-brand-deep"
-              aria-label="ที่อยู่อุปกรณ์"
+              className="glass w-[min(100%,18rem)] min-w-0 rounded-lg px-3 py-1 font-mono text-xs text-brand-deep"
+              aria-label="MQTT topic ของอุปกรณ์"
             />
           </label>
         </div>

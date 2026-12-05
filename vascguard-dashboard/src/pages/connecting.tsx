@@ -11,16 +11,17 @@ export const Route = createFileRoute("/connecting")({
   component: ConnectingPage,
 });
 
-// Opening this page starts the connection to the ESP32; it then moves on by itself.
+// Opening this page connects to the MQTT broker and waits for the board's first reading;
+// it then moves on by itself.
 function ConnectingPage(): ReactNode {
-  const { sensor, url } = useSession();
+  const { sensor, topic } = useSession();
   const { connect } = sensor;
   const navigate = useNavigate();
 
   useEffect(() => {
     let left = false;
     const run = async (): Promise<void> => {
-      const ok = await connect(url);
+      const ok = await connect(topic);
       if (!left) {
         await navigate({ to: ok ? "/guide" : "/device-not-found", replace: true });
       }
@@ -29,7 +30,7 @@ function ConnectingPage(): ReactNode {
     return (): void => {
       left = true;
     };
-  }, [connect, url, navigate]);
+  }, [connect, topic, navigate]);
 
   return (
     <Shell>
