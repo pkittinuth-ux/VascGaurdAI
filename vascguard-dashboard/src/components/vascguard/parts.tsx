@@ -1,19 +1,20 @@
-import { Activity, HeartPulse, Thermometer } from "lucide-react";
+import { HeartPulse, Thermometer } from "lucide-react";
 import type { ReactNode } from "react";
 
+import logoUrl from "@/assets/vascguard-logo.png";
 import { cn } from "@/lib/utils";
 
+// The VascGuard AI brand logo; shown top-left on every page except the idle robot face.
 export function Logo({ className }: { className?: string }): ReactNode {
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <div className="grid size-[clamp(2rem,6vmin,2.5rem)] place-items-center rounded-xl bg-brand text-primary-foreground">
-        <Activity className="size-[60%]" />
-      </div>
-      <div className="leading-tight">
-        <div className="text-fluid-base font-bold text-brand-deep">VascGuard AI</div>
-        <div className="text-fluid-xs text-muted-foreground">Robotic Edition</div>
-      </div>
-    </div>
+    <img
+      src={logoUrl}
+      alt="VascGuard AI"
+      width={369}
+      height={240}
+      className={cn("h-[clamp(2.75rem,9vmin,4.5rem)] w-auto select-none", className)}
+      draggable={false}
+    />
   );
 }
 
@@ -134,6 +135,41 @@ export function Ring({
         <div className="text-fluid-4xl leading-none font-bold tabular-nums text-brand-deep">{value}</div>
         <div className="text-fluid-base text-muted-foreground">{label}</div>
       </div>
+    </div>
+  );
+}
+
+// Sized in percentages of its square card, so it scales with the card on every screen. The
+// heart and its ECG trace share one SVG so they stay aligned; the glyph is nudged up 0.75 units
+// because the heart's visual centre sits below the middle of its 24x24 box.
+export function HeartIllustration(): ReactNode {
+  return (
+    <div className="relative grid size-full place-items-center">
+      <span className="absolute size-[66%] animate-ripple rounded-full bg-pulse/15" />
+      <span className="absolute size-[54%] rounded-full bg-pulse/10" />
+      <span className="absolute size-[42%] rounded-full bg-brand/10" />
+      <svg
+        viewBox="0 0 24 24"
+        className="relative size-[42%] animate-beat drop-shadow-[0_10px_24px_color-mix(in_oklab,var(--pulse)_55%,transparent)]"
+        aria-hidden
+      >
+        <g transform="translate(0 -0.75)">
+          <path
+            d="M12 21s-7.5-4.6-10-9.4C.4 8.4 2.3 4.5 6 4.5c2.1 0 3.4 1.1 4 2.2.6-1.1 1.9-2.2 4-2.2 3.7 0 5.6 3.9 4 7.1C19.5 16.4 12 21 12 21Z"
+            fill="var(--pulse)"
+          />
+          <polyline
+            points="4.2,12 8,12 9.4,9.2 11.4,15.4 13,10.4 14.2,12 19.8,12"
+            pathLength={1}
+            className="animate-trace"
+            fill="none"
+            stroke="white"
+            strokeWidth={1.3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      </svg>
     </div>
   );
 }

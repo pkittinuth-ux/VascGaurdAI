@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { SessionProvider } from "../components/vascguard/session";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -136,8 +137,15 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* One session for all pages, so the sensor link and results survive page changes. */}
+      <SessionProvider>
+        <div className="screen-bg h-dvh w-full overflow-hidden print:h-auto print:overflow-visible print:[background:none]">
+          <div className="relative size-full overflow-hidden print:h-auto print:overflow-visible">
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+          </div>
+        </div>
+      </SessionProvider>
     </QueryClientProvider>
   );
 }

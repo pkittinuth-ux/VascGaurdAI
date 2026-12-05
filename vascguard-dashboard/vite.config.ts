@@ -21,6 +21,8 @@ const options: Parameters<typeof defineConfig>[0] = {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // File-based routes live in src/pages (one file per robot screen) instead of src/routes.
+    router: { routesDirectory: "pages" },
   },
 };
 if (process.env["VERCEL"] === "1") {

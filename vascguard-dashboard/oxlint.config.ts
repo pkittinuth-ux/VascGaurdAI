@@ -92,7 +92,7 @@ const STARTER_NOT_CLEAN = {
     "typescript/explicit-module-boundary-types",
   ],
   "src/router.tsx": ["typescript/explicit-module-boundary-types"],
-  "src/routes/__root.tsx": [
+  "src/pages/__root.tsx": [
     "import/consistent-type-specifier-style",
     "no-console",
     "typescript/consistent-type-imports",

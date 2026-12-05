@@ -276,3 +276,29 @@
 @utility animate-ripple {
   animation: ripple 2s ease-out infinite;
 }
+
+/* Draws the ECG trace inside the intro heart, holds it, then redraws (needs pathLength="1"). */
+@keyframes trace {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@utility animate-trace {
+  stroke-dasharray: 1;
+  animation: trace 2.4s ease-in-out infinite;
+}
+
+/* Printing: only the receipt on /print goes on paper, black on white. */
+@media print {
+  @page {
+    margin: 4mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+}
