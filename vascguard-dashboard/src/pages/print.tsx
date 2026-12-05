@@ -172,12 +172,6 @@ function Receipt({
       <p className="mt-1 font-semibold">{info.advice}</p>
 
       <Rule />
-      <p className="text-[11px]">
-        วิธีตรวจ: วัดชีพจรและอุณหภูมิที่ปลายนิ้วชี้ทั้งสองข้างพร้อมกัน {MEASURE_SECONDS} วินาที
-        และประเมินความเสี่ยงจากความไม่สมมาตรระหว่างซ้ายและขวา
-      </p>
-
-      <Rule />
       <footer className="text-center text-[11px]">
         <p className="font-semibold">ผลนี้เป็นการคัดกรองเบื้องต้น ไม่ใช่การวินิจฉัยทางการแพทย์</p>
         <p>This is a screening result, not a medical diagnosis.</p>
