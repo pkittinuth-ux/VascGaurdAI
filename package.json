@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "cd vascguard-dashboard && npm install && npm run build"
+    "build": "cd website && npm install && npm run build"
   }
 }
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Reading } from "./risk";
 
 // Messages from the XIAO ESP32-C6, as published to the public HiveMQ broker and read by
-// xiao-c6-receiver/server.js. Topic: tensai/max30102/<deviceId>/telemetry. The board's own
+// mqtt-receiver/server.js. Topic: tensai/max30102/<deviceId>/telemetry. The board's own
 // format is one sensor reading per message (numbers may arrive as strings):
 //   { "heart_rate": 72, "spo2": 98, "board_temp_c": "32.40", "uptime_ms": 123456 }
 // The board has a left and a right fingertip sensor. A message says which side it is from with
@@ -16,7 +16,7 @@ import type { Reading } from "./risk";
 export const MQTT_BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
 export const DEFAULT_TOPIC = "tensai/max30102/+/telemetry";
 
-// Control protocol with the board (firmware: xiao-c6-firmware/vascguard-c6):
+// Control protocol with the board (firmware: esp32c6-code/esp32c6-code.ino):
 //   <base>/status   retained {"state":"online"|"recording"|"offline"} ("offline" is the board's
 //                   MQTT last will, so the broker sets it when the board drops off)
 //   <base>/cmd      {"cmd":"start","seconds":30} or {"cmd":"stop"}, sent by this web app

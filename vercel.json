@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "cd vascguard-dashboard && npm install",
-  "buildCommand": "cd vascguard-dashboard && npm run build"
+  "installCommand": "cd website && npm install",
+  "buildCommand": "cd website && npm run build"
 }

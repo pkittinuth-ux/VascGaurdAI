@@ -74,19 +74,30 @@ String normalizeSsid(String s) {
   return s;
 }
 
-// Finds the hotspot's exact broadcast name; falls back to WIFI_SSID as written.
-String findSsid() {
+// Finds the hotspot's exact broadcast name. If the scan doesn't see it, alternates between the
+// name as written and the curly-apostrophe version (iPhone style). Lists what it saw, to debug.
+String findSsid(int attempt) {
   const String wanted = normalizeSsid(WIFI_SSID);
   int n = WiFi.scanNetworks();
+  Serial.printf("[WiFi] Scan found %d network(s):\n", n < 0 ? 0 : n);
+  String exact;
   for (int i = 0; i < n; i++) {
-    if (normalizeSsid(WiFi.SSID(i)) == wanted) {
-      String exact = WiFi.SSID(i);
-      WiFi.scanDelete();
-      return exact;
+    Serial.printf("         \"%s\"  %d dBm  ch %d\n", WiFi.SSID(i).c_str(), WiFi.RSSI(i),
+                  WiFi.channel(i));
+    if (exact.length() == 0 && normalizeSsid(WiFi.SSID(i)) == wanted) {
+      exact = WiFi.SSID(i);
     }
   }
   WiFi.scanDelete();
-  return String(WIFI_SSID);
+  if (exact.length() > 0) {
+    return exact;
+  }
+  Serial.println("[WiFi] Hotspot not in the scan — on the iPhone keep Settings > Personal Hotspot open");
+  String guess = String(WIFI_SSID);
+  if (attempt % 2 == 1) {
+    guess.replace("'", "\xE2\x80\x99");  // try Keane’s (curly) as iPhones name it
+  }
+  return guess;
 }
 
 void connectWiFi() {
@@ -94,8 +105,11 @@ void connectWiFi() {
     return;
   }
   WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+  delay(100);
+  int attempt = 0;
   while (WiFi.status() != WL_CONNECTED) {
-    String ssid = findSsid();
+    String ssid = findSsid(attempt++);
     Serial.printf("[WiFi] Connecting to \"%s\"...\n", ssid.c_str());
     WiFi.begin(ssid.c_str(), WIFI_PASSWORD);
     for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) {  // ~20 s
@@ -103,7 +117,8 @@ void connectWiFi() {
       delay(500);
     }
     if (WiFi.status() != WL_CONNECTED) {
-      Serial.println("[WiFi] Not found yet — is the hotspot on (Maximize Compatibility)? Retrying.");
+      Serial.printf("[WiFi] Failed (status %d) — is the hotspot on (Maximize Compatibility)? Retrying.\n",
+                    (int)WiFi.status());
       WiFi.disconnect();
     }
   }

@@ -25,11 +25,11 @@ For the second sensor, publish each reading with `"side":"left"` / `"side":"righ
 2. Library Manager → install:
    - **SparkFun MAX3010x Pulse and Proximity Sensor Library**
    - **PubSubClient** by Nick O'Leary
-3. In `vascguard-c6/`, copy `secrets.example.h` to `secrets.h` and put in the Wi-Fi name and
+3. In this folder, copy `secrets.example.h` to `secrets.h` and put in the Wi-Fi name and
    password. `secrets.h` is git-ignored so the password is never pushed.
    If the Wi-Fi is an iPhone hotspot, turn on **Maximize Compatibility** (the C6 needs 2.4 GHz).
    Curly vs straight apostrophes in the hotspot name don't matter — the sketch matches either.
-4. Open `vascguard-c6/vascguard-c6.ino`, upload, and open the Serial Monitor at 115200 baud.
+4. Open `esp32c6-code.ino` in Arduino IDE, upload, and open the Serial Monitor at 115200 baud.
 
 ## LED
 
