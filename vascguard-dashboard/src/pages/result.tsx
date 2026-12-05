@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { TouchButton } from "@/components/vascguard/parts";
-import { RISK_INFO } from "@/components/vascguard/risk-info";
+import { formatScore, RISK_INFO } from "@/components/vascguard/risk-info";
 import { useSession } from "@/components/vascguard/session";
 import { Shell, useGoHome } from "@/components/vascguard/shell";
 
@@ -38,7 +38,7 @@ function ResultPage(): ReactNode {
           <div className="text-fluid-3xl font-bold">{info.en}</div>
           <div className="mt-1 text-fluid-xl">{info.th}</div>
           <div className="mt-[clamp(0.5rem,2vmin,1rem)] rounded-full bg-background/25 px-[clamp(0.75rem,2.5vmin,1.25rem)] py-1 text-fluid-lg">
-            คะแนนความเสี่ยง {outcome.score}/100
+            คะแนนความเสี่ยง {formatScore(outcome.score)}
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-[clamp(0.6rem,2.4vmin,1.25rem)]">

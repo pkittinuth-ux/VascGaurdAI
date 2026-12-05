@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import logoUrl from "@/assets/vascguard-logo.png";
 import type { Reading } from "@/lib/risk";
 import { TouchButton } from "@/components/vascguard/parts";
-import { RISK_INFO } from "@/components/vascguard/risk-info";
+import { formatScore, RISK_INFO } from "@/components/vascguard/risk-info";
 import { useSession } from "@/components/vascguard/session";
 import type { MeasurementRecord, ResultOutcome } from "@/components/vascguard/session";
 import { MEASURE_SECONDS, Shell } from "@/components/vascguard/shell";
@@ -140,7 +140,7 @@ function Receipt({
         </div>
         <div className="mt-1 font-semibold">{info.th}</div>
         <div className="mt-0.5">
-          คะแนนความเสี่ยง <span className="font-bold tabular-nums">{outcome.score}/100</span>
+          คะแนนความเสี่ยง <span className="font-bold tabular-nums">{formatScore(outcome.score)}</span>
         </div>
       </div>
 
@@ -176,22 +176,6 @@ function Receipt({
         วิธีตรวจ: วัดชีพจรและอุณหภูมิที่ปลายนิ้วชี้ทั้งสองข้างพร้อมกัน {MEASURE_SECONDS} วินาที
         และประเมินความเสี่ยงจากความไม่สมมาตรระหว่างซ้ายและขวา
       </p>
-
-      <Rule />
-      <div className="text-[11px] tracking-[0.2em]">สำหรับแพทย์ / FOR PHYSICIAN</div>
-      <div className="mt-3 space-y-4 text-[12px]">
-        <div className="flex items-end gap-2">
-          <span className="shrink-0">หมายเหตุ</span>
-          <span className="flex-1 border-b border-dotted border-black" />
-        </div>
-        <div className="flex items-end gap-2">
-          <span className="flex-1 border-b border-dotted border-black" />
-        </div>
-        <div className="flex items-end gap-2">
-          <span className="shrink-0">ลงชื่อ</span>
-          <span className="flex-1 border-b border-dotted border-black" />
-        </div>
-      </div>
 
       <Rule />
       <footer className="text-center text-[11px]">

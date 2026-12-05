@@ -29,3 +29,9 @@ export const RISK_INFO: Record<
     Icon: ShieldAlert,
   },
 };
+
+// Risk score as "32/100 (32%)"; the score is already on a 0–100 scale.
+export function formatScore(score: number): string {
+  const percent = Math.round((score / 100) * 100);
+  return `${score}/100 (${percent}%)`;
+}
