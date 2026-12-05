@@ -27,7 +27,7 @@ function GuidePage(): ReactNode {
   }
 
   return (
-    <Shell home>
+    <Shell>
       <div className="grid w-full items-center gap-[clamp(1.25rem,5vmin,3rem)] portrait:grid-cols-1 landscape:grid-cols-[1fr_1.1fr]">
         <div className="glass relative mx-auto grid aspect-[4/3] w-full place-items-center rounded-[clamp(1.5rem,5vmin,3rem)] portrait:max-w-[min(100%,calc(30dvh*4/3))] landscape:max-w-[min(100%,calc(62dvh*4/3))]">
           <div className="flex items-end gap-[clamp(1rem,4vmin,2.5rem)] pb-[8%]">

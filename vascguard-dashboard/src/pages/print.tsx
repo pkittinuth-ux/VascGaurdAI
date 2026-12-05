@@ -41,7 +41,7 @@ function PrintPage(): ReactNode {
   }
 
   return (
-    <Shell home>
+    <Shell>
       <div className="flex flex-col items-center gap-[clamp(1rem,3vmin,1.5rem)] print:block">
         <div className="flex flex-wrap justify-center gap-[clamp(0.6rem,2.4vmin,1rem)] print:hidden">
           <TouchButton variant="danger" onClick={printReceipt}>

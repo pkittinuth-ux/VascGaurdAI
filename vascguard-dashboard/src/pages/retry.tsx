@@ -15,7 +15,7 @@ function RetryPage(): ReactNode {
   const { avg } = useSession();
   const navigate = useNavigate();
   return (
-    <Shell home>
+    <Shell>
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-[clamp(0.75rem,2.5vmin,1.25rem)] text-center">
         <div className="grid size-[clamp(5rem,18vmin,8rem)] place-items-center rounded-full bg-warning/20">
           <AlertTriangle className="size-1/2 text-warning" />

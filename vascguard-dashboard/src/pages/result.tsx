@@ -25,7 +25,7 @@ function ResultPage(): ReactNode {
 
   const info = RISK_INFO[outcome.level];
   return (
-    <Shell home>
+    <Shell>
       <div className="grid w-full gap-[clamp(0.75rem,3vmin,2rem)] portrait:grid-cols-1 landscape:grid-cols-[1fr_1.3fr]">
         <div
           className={cn(

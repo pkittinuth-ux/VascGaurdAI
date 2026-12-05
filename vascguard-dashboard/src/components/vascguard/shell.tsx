@@ -46,21 +46,20 @@ export function useGoHome(): () => void {
   }, [sensor, navigate]);
 }
 
-export function Shell({ children, home = false }: { children: ReactNode; home?: boolean }): ReactNode {
+export function Shell({ children }: { children: ReactNode }): ReactNode {
   const goHome = useGoHome();
   return (
     <div className="safe-pad flex h-full flex-col print:block print:h-auto print:p-0">
       <header className="flex shrink-0 items-center justify-between gap-3 print:hidden">
-        <Logo />
-        {home && (
-          <button
-            type="button"
-            onClick={goHome}
-            className="glass rounded-full px-[clamp(0.9rem,3vmin,1.25rem)] py-[clamp(0.35rem,1.2vmin,0.5rem)] text-fluid-sm font-medium whitespace-nowrap text-brand-deep active:scale-95"
-          >
-            กลับหน้าแรก
-          </button>
-        )}
+        {/* Tapping the logo returns to the robot face. */}
+        <button
+          type="button"
+          onClick={goHome}
+          aria-label="กลับหน้าแรก"
+          className="rounded-xl transition-transform active:scale-95"
+        >
+          <Logo />
+        </button>
       </header>
       {/* m-auto centres the screen when it fits and lets it scroll (not clip) when it doesn't. */}
       <main className="flex min-h-0 flex-1 animate-rise overflow-y-auto overscroll-contain print:block print:animate-none print:overflow-visible">
