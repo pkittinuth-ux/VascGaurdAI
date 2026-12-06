@@ -1,46 +1,44 @@
 # Hardware test codes
 
 Small Arduino sketches to check each part on its own before running the robot code in
-[`../esp32c6-code/`](../esp32c6-code/). Board for all of them: **XIAO_ESP32C6**. Open the `.ino`,
-upload, then open the Serial Monitor at **115200** baud with line ending **Newline**.
+[`../esp32c6-code/`](../esp32c6-code/). Open the `.ino`, upload, then open the Serial Monitor at
+**115200** baud with line ending **Newline**.
 
-| Folder | Tests | Libraries (Library Manager) |
-| --- | --- | --- |
-| [`servo_st3215_test/`](servo_st3215_test/) | Feetech ST3215-12V serial bus servo | **SCServo** (FT&WS) |
-| [`max30102_test/`](max30102_test/) | DFRobot MAX30102 heart-rate / SpO2 module (SEN0344) | **DFRobot_BloodOxygen_S**, **DFRobot_RTU** |
+| Folder | Tests | Board | Library (Library Manager) |
+| --- | --- | --- | --- |
+| [`servo_esp32_test/`](servo_esp32_test/) | All PWM servos | **ESP32 Dev Module** (regular ESP32) | **ESP32Servo** |
+| [`max30102_test/`](max30102_test/) | DFRobot MAX30102 heart-rate / SpO2 module (SEN0344) | **XIAO_ESP32C6** | **DFRobot_BloodOxygen_S**, **DFRobot_RTU** |
 
-## Servo — `servo_st3215_test.ino`
+## Servos — `servo_esp32_test.ino`
 
-The ST3215 talks over one half-duplex signal wire, so put a **bus servo adapter** (e.g. Waveshare
-Bus Servo Adapter (A) or Feetech FE-URT-1) between it and the XIAO:
+Up to 8 PWM servos, each with 3 wires (power, GND, signal):
 
-| XIAO ESP32-C6 | Bus servo adapter |
-| --- | --- |
-| D6 (TX, GPIO16) | TX / signal in |
-| D7 (RX, GPIO17) | RX / signal out |
-| GND | GND |
-| — | **12 V** supply into the adapter's power input (never into the XIAO) |
+| Servo | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ESP32 signal pin | GPIO13 | GPIO14 | GPIO27 | GPIO26 | GPIO25 | GPIO33 | GPIO32 | GPIO18 |
 
-Bus speed is 1 Mbaud (the ST3215 default). On start it scans IDs 0–30 and prints what it finds.
-Then type commands:
+- Servo power → a **separate supply** at the servos' voltage (e.g. 12 V), strong enough for all of
+  them. Never from the ESP32's 3V3/5V pins.
+- Servo GND → that supply's GND **and** an ESP32 GND (shared ground, or the signal won't work).
+- Fewer servos or other pins: edit `SERVO_PINS` at the top of the sketch.
+
+All servos start at 90°. Then type:
 
 | Command | What it does |
 | --- | --- |
-| `scan` | Find servos on the bus |
-| `id N` | Choose the servo to test (default 1) |
-| `info` | Position, speed, load, voltage, temperature, current |
-| `watch` | Print `info` 5× per second until you press Enter |
-| `pos P` / `deg D` | Move to position 0–4095 / angle 0–360° |
-| `center` | Move to the middle (2048) |
-| `sweep` | 1024 ↔ 3072 three times, then back to the middle |
-| `speed S` / `acc A` | Move speed (steps/s) / acceleration (0–254) |
-| `free` / `lock` | Torque off (turn by hand) / torque on |
-| `calib` | Save the **current** position as the new middle — stored in the servo |
-| `setid N` | Change the servo's ID — stored in the servo; do it with **one** servo connected |
+| `list` | Every servo: number, pin, last angle, on/off |
+| `id all` / `id N` | Commands go to all servos (default) / servo N only |
+| `angle A` | Move to 0–180° (all together, smoothly) |
+| `center` | Move to 90° |
+| `sweep` | 0° ↔ 180° three times, then back to 90° |
+| `one` | Move each servo by itself, one after another — to see which number is which |
+| `us P` | Raw pulse 500–2500 µs — to find a servo's real end stops |
+| `speed S` | Move speed in °/s (default 90, `0` = jump) |
+| `free` / `lock` | Signal off (servo goes limp) / signal on (holds its angle) |
 
-Nothing found? Check the 12 V supply and GND, then swap the D6/D7 wires.
-Every new ST3215 ships as ID 1, so give each servo its own ID (`setid`) before putting several
-on the same bus.
+PWM servos can't report anything back, so check them by eye: they should reach the angle smoothly
+without buzzing. If one buzzes or pushes hard at 0° or 180°, find its limits with `us` and narrow
+`PULSE_MIN_US` / `PULSE_MAX_US` in the sketch.
 
 ## MAX30102 — `max30102_test.ino`
 

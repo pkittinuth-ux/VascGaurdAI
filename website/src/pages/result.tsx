@@ -81,7 +81,7 @@ function ResultPage(): ReactNode {
                 void navigate({ to: "/print" });
               }}
             >
-              <ReceiptText className="size-[1.2em]" /> แสดงใบเสร็จ
+              <ReceiptText className="size-[1.2em]" /> พิมพ์ผลตรวจ
             </TouchButton>
             <TouchButton variant="ghost" className="flex-1 sm:flex-none" onClick={goHome}>
               เสร็จสิ้น
