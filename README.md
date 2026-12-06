@@ -1,14 +1,14 @@
 # VascGuard AI
 
-Fingertip pulse and temperature screening robot: a touch-screen website plus an ESP32-C6 board
-with MAX30102 sensors, talking over MQTT. Live site: https://vascgaurd.vercel.app
+Fingertip pulse and temperature screening robot: a touch-screen website plus two ESP32-C6 boards
+(one per half of the robot, one MAX30102 sensor each), talking over MQTT. Live site: https://vascgaurd.vercel.app
 
 ## Where things are
 
 | Folder | What it is | How to use it |
 | --- | --- | --- |
 | [`website/`](website/) | The VascGuard robot screen (React, TanStack Start) | `cd website`, `npm install`, `npm run dev` |
-| [`esp32c6-code/`](esp32c6-code/) | Arduino code for the XIAO ESP32-C6 board | Open `esp32c6-code/esp32c6-code.ino` in Arduino IDE |
+| [`esp32c6-code/`](esp32c6-code/) | Arduino code for the two XIAO ESP32-C6 boards (left and right half) | Open `xiao_l-recive-c6/xiao_l-recive-c6.ino` (left) or `xiao_r-recive-c6/xiao_r-recive-c6.ino` (right) in Arduino IDE |
 | [`mqtt-receiver/`](mqtt-receiver/) | Optional PC tool: watches the board's MQTT messages, can send test readings | `cd mqtt-receiver`, `npm install`, `npm start` |
 
 ### Inside `website/src/`
@@ -23,7 +23,7 @@ with MAX30102 sensors, talking over MQTT. Live site: https://vascgaurd.vercel.ap
 
 ## Wi-Fi password
 
-`esp32c6-code/secrets.h` holds the Wi-Fi name and password. It is git-ignored, so it stays on
+`secrets.h` in each `esp32c6-code/` board folder holds the Wi-Fi name and password. It is git-ignored, so it stays on
 this PC. On a fresh clone, copy `secrets.example.h` to `secrets.h` and fill it in.
 
 ## Deploy

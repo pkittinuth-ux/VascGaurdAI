@@ -16,12 +16,14 @@ import type { Reading } from "./risk";
 export const MQTT_BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
 export const DEFAULT_TOPIC = "tensai/max30102/+/telemetry";
 
-// Control protocol with the board (firmware: esp32c6-code/esp32c6-code.ino):
+// Control protocol with the boards (firmware: esp32c6-code/xiao_l-recive-c6 and
+// esp32c6-code/xiao_r-recive-c6 — one XIAO ESP32-C6 + one sensor per half of the robot):
 //   <base>/status   retained {"state":"online"|"recording"|"offline"} ("offline" is the board's
 //                   MQTT last will, so the broker sets it when the board drops off)
-//   <base>/cmd      {"cmd":"start","seconds":30} or {"cmd":"stop"}, sent by this web app
+//   <base>/cmd      {"cmd":"start","seconds":30} or {"cmd":"stop"}, sent by this web app to
+//                   every board that is online
 //   <base>/telemetry readings, only while recording
-// where <base> is tensai/max30102/<deviceId>.
+// where <base> is tensai/max30102/<deviceId>, e.g. xiao-c6-left / xiao-c6-right.
 
 // tensai/max30102/+/telemetry -> tensai/max30102/+/status
 export function statusTopicFor(telemetryTopic: string): string {
@@ -88,12 +90,17 @@ const Short = z.object({ hrL: num, hrR: num, tL: num, tR: num });
 const Nested = z.object({ left: SideFields, right: SideFields });
 const Message = z.union([Flat, Short, Nested, SideFields]);
 
+// The sensor reports -1 until it finds a pulse: show that as 0 bpm.
+function pulse(hr: number): number {
+  return Math.max(0, hr);
+}
+
 function toSideReading(fields: SideFieldsData): SideReading {
   if ("hr" in fields) {
-    return { hr: fields.hr, temp: fields.temp };
+    return { hr: pulse(fields.hr), temp: fields.temp };
   }
   return {
-    hr: fields.heart_rate,
+    hr: pulse(fields.heart_rate),
     temp: "board_temp_c" in fields ? fields.board_temp_c : fields.temp_c,
   };
 }
@@ -112,6 +119,26 @@ function sideFromText(text: string): Side | null {
 // The deviceId segment of tensai/max30102/<deviceId>/telemetry.
 function deviceIdOf(topic: string): string {
   return topic.split("/")[2] ?? "";
+}
+
+// Which half of the robot a board is on, from its deviceId (xiao-c6-left → "left");
+// null when the name doesn't say.
+export function sideOfTopic(topic: string): Side | null {
+  return sideFromText(deviceIdOf(topic));
+}
+
+// What a board covers: one side, or both (a board that sends both sides in one message).
+export type BoardSide = Side | "both";
+
+// Online boards by <base>, each with what it covers. Boards that don't say which side they are
+// on are left out: the broker is public, so any other board on tensai/max30102/+ could show up.
+export type Boards = ReadonlyMap<string, BoardSide>;
+
+// Ready to measure once both sides are covered: a left and a right board, or one board that
+// sends both sides.
+export function boardsReady(boards: Boards): boolean {
+  const sides = new Set(boards.values());
+  return sides.has("both") || (sides.has("left") && sides.has("right"));
 }
 
 function fromMessage(topic: string, d: z.infer<typeof Message>): Telemetry {

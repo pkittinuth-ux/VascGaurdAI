@@ -3,14 +3,16 @@ import type { MqttClient } from "mqtt";
 
 import type { Reading } from "./risk";
 import {
+  boardsReady,
   combine,
   deviceBaseOf,
   MQTT_BROKER_URL,
   parseStatus,
   parseTelemetry,
+  sideOfTopic,
   statusTopicFor,
 } from "./telemetry";
-import type { BoardCommand, Sides } from "./telemetry";
+import type { BoardCommand, BoardSide, Sides } from "./telemetry";
 
 export type SensorMode = "device" | "demo";
 
@@ -25,21 +27,23 @@ export interface Sensor {
   disconnect: () => void;
 }
 
-// How long to wait for the board to say it is online before giving up.
+// How long to wait for the boards to say they are online before giving up.
 const BOARD_TIMEOUT_MS = 10_000;
 
 const NO_SIDES: Sides = { left: null, right: null };
 
-// Talks to the XIAO ESP32-C6 through the public HiveMQ broker, straight from the browser over
-// secure WebSocket (wss), so it also works from the https site on Vercel. "Connected" means the
-// board itself reported online (its retained status message) or sent a reading — not just that
-// the broker answered. The board only streams readings after startRecording().
+// Talks to the XIAO ESP32-C6 boards (one per half of the robot: left and right) through the
+// public HiveMQ broker, straight from the browser over secure WebSocket (wss), so it also works
+// from the https site on Vercel. "Connected" means both sides' boards reported online (their
+// retained status messages) or sent readings — not just that the broker answered. Boards that
+// don't say left or right are ignored. Boards only stream readings after startRecording().
 export function useSensor(): Sensor {
   const [live, setLive] = useState<Reading | null>(null);
   const [mode, setMode] = useState<SensorMode | null>(null);
   const client = useRef<MqttClient | null>(null);
-  // tensai/max30102/<deviceId> of the board that answered; commands go to <base>/cmd.
-  const board = useRef<string | null>(null);
+  // tensai/max30102/<deviceId> of each board that answered, with the side it covers;
+  // commands go to <base>/cmd of every one.
+  const boards = useRef(new Map<string, BoardSide>());
   const sides = useRef<Sides>(NO_SIDES);
   // Bumped on every connect/disconnect so a slower, superseded connect gives up.
   const attempt = useRef(0);
@@ -47,8 +51,11 @@ export function useSensor(): Sensor {
 
   const send = useCallback((cmd: BoardCommand): void => {
     const mc = client.current;
-    if (mc !== null && board.current !== null) {
-      mc.publish(`${board.current}/cmd`, JSON.stringify(cmd));
+    if (mc === null) {
+      return;
+    }
+    for (const base of boards.current.keys()) {
+      mc.publish(`${base}/cmd`, JSON.stringify(cmd));
     }
   }, []);
 
@@ -61,7 +68,7 @@ export function useSensor(): Sensor {
       mc.end();
     }
     client.current = null;
-    board.current = null;
+    boards.current = new Map();
     sides.current = NO_SIDES;
     if (timer.current !== null) {
       window.clearInterval(timer.current);
@@ -125,10 +132,20 @@ export function useSensor(): Sensor {
             return;
           }
           const raw = payload.toString();
+          const base = deviceBaseOf(msgTopic);
           if (msgTopic.endsWith("/status")) {
             const state = parseStatus(raw);
+            const side = sideOfTopic(msgTopic);
+            if (side === null) {
+              // Not a left/right board of this robot.
+              return;
+            }
             if (state === "online" || state === "recording") {
-              board.current ??= deviceBaseOf(msgTopic);
+              boards.current.set(base, side);
+            } else if (state === "offline") {
+              boards.current.delete(base);
+            }
+            if (boardsReady(boards.current)) {
               finish(true);
             }
             return;
@@ -137,14 +154,23 @@ export function useSensor(): Sensor {
           if (msg === null) {
             return;
           }
+          const covers = msg.kind === "both" ? "both" : msg.side;
+          // Readings that don't say which side they are from belong to some other board.
+          if (covers === null) {
+            return;
+          }
           // Boards without the status/cmd protocol just stream readings: accept those too.
-          board.current ??= deviceBaseOf(msgTopic);
+          if (!boards.current.has(base)) {
+            boards.current.set(base, covers);
+          }
           const next = combine(sides.current, msg);
           sides.current = { left: next.left, right: next.right };
           if (next.reading !== null) {
             setLive(next.reading);
           }
-          finish(true);
+          if (boardsReady(boards.current)) {
+            finish(true);
+          }
         });
       });
     },

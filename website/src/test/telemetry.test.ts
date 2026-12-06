@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { combine, parseTelemetry } from "@/lib/telemetry";
+import { boardsReady, combine, parseTelemetry, sideOfTopic } from "@/lib/telemetry";
 
 const T = "tensai/max30102/xiao-c6/telemetry";
 const empty = { left: null, right: null };
@@ -10,6 +10,21 @@ describe("parseTelemetry", () => {
     expect(
       parseTelemetry(T, '{"heart_rate":72,"spo2":98,"board_temp_c":"32.40","uptime_ms":1234}'),
     ).toEqual({ kind: "side", side: null, value: { hr: 72, temp: 32.4 } });
+  });
+
+  it("reads the DFRobot board format; no pulse (-1 or 0) shows as 0 bpm", () => {
+    expect(
+      parseTelemetry(
+        T,
+        '{"spo2":98,"heart_rate":72,"board_temp_c":32.40,"force_raw":1234,"force_kgf":null,"force_status":"uncalibrated","uptime_ms":5}',
+      ),
+    ).toEqual({ kind: "side", side: null, value: { hr: 72, temp: 32.4 } });
+    expect(
+      parseTelemetry(T, '{"spo2":-1,"heart_rate":-1,"board_temp_c":31.2,"force_raw":0}'),
+    ).toMatchObject({ value: { hr: 0, temp: 31.2 } });
+    expect(
+      parseTelemetry(T, '{"side":"right","spo2":0,"heart_rate":0,"board_temp_c":30.5}'),
+    ).toEqual({ kind: "side", side: "right", value: { hr: 0, temp: 30.5 } });
   });
 
   it("takes the side from a side field or from the deviceId in the topic", () => {
@@ -54,5 +69,30 @@ describe("combine", () => {
   it("uses an unlabelled reading for both sides", () => {
     const out = combine(empty, { kind: "side", side: null, value: { hr: 72, temp: 32.4 } });
     expect(out.reading).toEqual({ hrLeft: 72, hrRight: 72, tempLeft: 32.4, tempRight: 32.4 });
+  });
+});
+
+describe("boardsReady", () => {
+  it("knows each board's side from its name", () => {
+    expect(sideOfTopic("tensai/max30102/xiao-c6-left/status")).toBe("left");
+    expect(sideOfTopic("tensai/max30102/xiao-c6-right/status")).toBe("right");
+    expect(sideOfTopic("tensai/max30102/AABBCCDDEEFF/status")).toBeNull();
+  });
+
+  it("waits for both the left and the right board", () => {
+    expect(boardsReady(new Map())).toBe(false);
+    expect(boardsReady(new Map([["a", "left"]]))).toBe(false);
+    expect(
+      boardsReady(
+        new Map([
+          ["a", "left"],
+          ["b", "right"],
+        ]),
+      ),
+    ).toBe(true);
+  });
+
+  it("accepts one board that sends both sides", () => {
+    expect(boardsReady(new Map([["a", "both"]]))).toBe(true);
   });
 });

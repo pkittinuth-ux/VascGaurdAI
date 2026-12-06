@@ -1,57 +1,60 @@
-# VascGuard AI — XIAO ESP32-C6 firmware
+# VascGuard AI — XIAO ESP32-C6 code (2 boards)
 
-Arduino sketch for the Seeed XIAO ESP32-C6 with a MAX30102 fingertip sensor. The board joins
-Wi-Fi, connects to the public HiveMQ MQTT broker, says it is **online**, and then waits. When
-**Start** is pressed on the VascGuard website, the site sends a start command and the board
-records and streams readings for the length of the test.
+The robot has two XIAO ESP32-C6 boards, one per half, each with one DFRobot MAX30102 sensor and a
+force sensor:
 
-## Wiring (one sensor for now)
+| Folder | Board | Open in Arduino IDE | MQTT name |
+| --- | --- | --- | --- |
+| [`xiao_l-recive-c6/`](xiao_l-recive-c6/) | Left half | `xiao_l-recive-c6/xiao_l-recive-c6.ino` | `xiao-c6-left` |
+| [`xiao_r-recive-c6/`](xiao_r-recive-c6/) | Right half | `xiao_r-recive-c6/xiao_r-recive-c6.ino` | `xiao-c6-right` |
 
-| MAX30102 | XIAO ESP32-C6 |
-| -------- | ------------- |
-| VIN      | 3V3           |
-| GND      | GND           |
-| SDA      | D4            |
-| SCL      | D5            |
+The two sketches are identical except for two lines near the top (`SIDE` and `DEVICE_ID`). If you
+change one, make the same change in the other.
 
-The single sensor's reading is used for both the left and right fingertip on the website.
-For the second sensor, publish each reading with `"side":"left"` / `"side":"right"` (see
-`publishTelemetry` in the sketch); the website already pairs them up.
+Each board joins Wi-Fi, connects to the public HiveMQ MQTT broker, says it is **online**, and
+waits. The website waits until **both** the left and the right board are online, then pressing
+**Start** sends a start command to both, and each sends its readings every second for the length
+of the test. While waiting each board still prints a reading to the Serial Monitor every 4 s.
+
+## Files in each folder
+
+| File | What it is |
+| --- | --- |
+| `xiao_?-recive-c6.ino` | The sketch |
+| `secrets.h` | Wi-Fi name and password — git-ignored, stays on this PC |
+| `secrets.example.h` | Blank copy: on a fresh clone, copy it to `secrets.h` and fill it in |
+
+## Wiring (same on both boards)
+
+| Part | XIAO ESP32-C6 |
+| --- | --- |
+| DFRobot MAX30102 (SEN0344) SDA / SCL | D4 / D5 (I2C address 0x57) |
+| DFRobot MAX30102 VCC / GND | 3V3 / GND |
+| Force sensor (analog out) | D0 |
+
+Force sensor calibration: read `force_raw` in the Serial Monitor with no weight and with 10 kg,
+then set `FORCE_RAW_0KG` / `FORCE_RAW_10KG` in that board's sketch.
 
 ## Setup
 
-1. Arduino IDE → Boards Manager → install **esp32 by Espressif Systems** (3.x).
-   Board: **XIAO_ESP32C6**.
-2. Library Manager → install:
-   - **SparkFun MAX3010x Pulse and Proximity Sensor Library**
-   - **PubSubClient** by Nick O'Leary
-3. In this folder, copy `secrets.example.h` to `secrets.h` and put in the Wi-Fi name and
-   password. `secrets.h` is git-ignored so the password is never pushed.
-   If the Wi-Fi is an iPhone hotspot, turn on **Maximize Compatibility** (the C6 needs 2.4 GHz).
-   Curly vs straight apostrophes in the hotspot name don't matter — the sketch matches either.
-4. Open `esp32c6-code.ino` in Arduino IDE, upload, and open the Serial Monitor at 115200 baud.
-
-## LED
-
-| LED           | Meaning                                   |
-| ------------- | ----------------------------------------- |
-| fast blink    | joining Wi-Fi                             |
-| solid on      | connected to MQTT, waiting for Start      |
-| steady blink  | recording (after Start on the website)    |
+1. Boards Manager: **esp32 by Espressif Systems** → board **XIAO_ESP32C6**.
+2. Library Manager: **DFRobot_BloodOxygen_S**, **DFRobot_RTU**, **PubSubClient**.
+3. Check `secrets.h` in each folder has the Wi-Fi name and password.
+   iPhone hotspot: turn on **Maximize Compatibility** and keep the Personal Hotspot screen open
+   while the boards connect. If a board can't connect, its Serial Monitor lists the networks it sees.
+4. Upload `xiao_l-recive-c6` to the left board and `xiao_r-recive-c6` to the right board.
+   Serial Monitor at **115200** baud should print
+   `MQTT connected. Waiting for Start on the website.`
 
 ## MQTT
 
-Broker `broker.hivemq.com:1883` (the website uses the same broker over `wss://…:8884/mqtt`).
-Base topic `tensai/max30102/vascguard-c6`:
+Broker `broker.hivemq.com:1883`. Base topic `tensai/max30102/xiao-c6-left` or `…/xiao-c6-right`:
 
-| Topic               | Direction    | Payload                                                         |
-| ------------------- | ------------ | --------------------------------------------------------------- |
-| `<base>/status`     | board → web  | retained `{"state":"online"\|"recording"\|"offline"}` (offline = last will) |
-| `<base>/cmd`        | web → board  | `{"cmd":"start","seconds":30}` / `{"cmd":"stop"}`               |
-| `<base>/telemetry`  | board → web  | `{"heart_rate":72,"board_temp_c":32.4,"finger":true,"uptime_ms":…}` every 500 ms while recording |
+| Topic | Direction | Payload |
+| --- | --- | --- |
+| `<base>/status` | board → web | retained `{"state":"online"\|"recording"\|"offline"}` (offline = last will) |
+| `<base>/cmd` | web → board | `{"cmd":"start","seconds":30}` / `{"cmd":"stop"}` |
+| `<base>/telemetry` | board → web | `{"side":"left","spo2":98,"heart_rate":72,"board_temp_c":32.40,"force_raw":1234,"force_kgf":null,"force_status":"uncalibrated","uptime_ms":…}` |
 
-`heart_rate` is 0 until a finger is on the sensor and a few beats are found; the website ignores
-those samples. `board_temp_c` is the MAX30102's die temperature.
-
-On the website keep the default topic `tensai/max30102/+/telemetry` (any board), or use
-`tensai/max30102/vascguard-c6/telemetry` to listen to this board only.
+`heart_rate` / `spo2` are **0** when there is no pulse / no finger (so you can see the sensor is alive); the website only uses samples with a pulse for the result. `board_temp_c` is that side's own sensor temperature.
+The website ignores boards whose name doesn't say left or right (the broker is public).
