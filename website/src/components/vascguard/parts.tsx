@@ -23,18 +23,24 @@ export function TouchButton({
   onClick,
   variant = "primary",
   className,
+  type = "button",
+  disabled = false,
 }: {
   children: ReactNode;
-  onClick: () => void;
+  // Not needed for a form's submit button.
+  onClick?: () => void;
   variant?: "primary" | "danger" | "ghost";
   className?: string;
+  type?: "button" | "submit";
+  disabled?: boolean;
 }): ReactNode {
   return (
     <button
-      type="button"
+      type={type === "submit" ? "submit" : "button"}
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        "inline-flex min-h-[clamp(3rem,9vmin,4rem)] items-center justify-center gap-[0.6em] rounded-full px-[clamp(1.25rem,4.5vmin,2.5rem)] py-2 text-center text-fluid-lg font-semibold transition-transform select-none active:scale-95",
+        "inline-flex min-h-[clamp(3rem,9vmin,4rem)] items-center justify-center gap-[0.6em] rounded-full px-[clamp(1.25rem,4.5vmin,2.5rem)] py-2 text-center text-fluid-lg font-semibold transition-transform select-none active:scale-95 disabled:opacity-50 disabled:active:scale-100",
         variant === "primary" &&
           "bg-brand text-primary-foreground shadow-[0_14px_30px_-10px_var(--brand)]",
         variant === "danger" &&
