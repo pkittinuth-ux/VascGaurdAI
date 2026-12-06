@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { retryReason } from "@/lib/risk";
 import { TouchButton } from "@/components/vascguard/parts";
 import { useSession } from "@/components/vascguard/session";
 import { Shell } from "@/components/vascguard/shell";
@@ -21,11 +22,18 @@ function RetryPage(): ReactNode {
           <AlertTriangle className="size-1/2 text-warning" />
         </div>
         <h2 className="text-fluid-2xl font-bold text-brand-deep">กรุณาตรวจใหม่อีกครั้ง</h2>
-        <p className="text-fluid-xl text-muted-foreground">
-          สัญญาณชีพจรอ่อนเกินไป
-          {avg === null ? "" : ` (${Math.round(Math.min(avg.hrLeft, avg.hrRight))} bpm)`}{" "}
-          กรุณาวางนิ้วให้แนบสนิทกับเซนเซอร์
-        </p>
+        {avg !== null && retryReason(avg) === "mismatch" ? (
+          <p className="text-fluid-xl text-muted-foreground">
+            ชีพจรนิ้วซ้ายและขวาไม่ตรงกัน ({Math.round(avg.hrLeft)} / {Math.round(avg.hrRight)} bpm)
+            กรุณาวางนิ้วทั้งสองข้างนิ่ง ๆ และกดเบา ๆ เท่ากัน
+          </p>
+        ) : (
+          <p className="text-fluid-xl text-muted-foreground">
+            สัญญาณชีพจรอ่อนเกินไป
+            {avg === null ? "" : ` (${Math.round(Math.min(avg.hrLeft, avg.hrRight))} bpm)`}{" "}
+            กรุณาวางนิ้วให้แนบสนิทกับเซนเซอร์
+          </p>
+        )}
         <TouchButton
           variant="danger"
           className="mt-[clamp(0.5rem,2vmin,1rem)]"

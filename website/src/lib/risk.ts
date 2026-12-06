@@ -34,15 +34,62 @@ export function averageReadings(samples: ReadonlyArray<Reading>): Reading | null
   };
 }
 
-// Pulse below MIN_VALID_BPM on either side means a bad reading (retry).
-// Otherwise risk comes from left/right asymmetry in pulse and fingertip temperature.
-export function analyze(r: Reading): Outcome {
+// Both hands are driven by the same heart, so their pulse rates must match. A bigger gap than this
+// between the two sensors means a bad reading (finger moved / pressed unevenly), not a finding.
+export const MAX_BPM_MISMATCH = 10;
+
+// Left/right fingertip temperature difference (°C) and what it means. Reference [7] (systematic
+// review of infrared thermography in PAD) reports ~0.7–1 °C between the affected and the
+// unaffected limb: below 0.7 °C → low, 0.7–1.0 °C → medium, above 1.0 °C → high.
+export const TEMP_DIFF_MEDIUM_C = 0.7;
+export const TEMP_DIFF_HIGH_C = 1.0;
+
+// Temperature difference (°C) → score (0–100), straight lines between these points, so the
+// level boundaries land on 30 (0.7 °C) and 60 (1.0 °C); 2 °C or more is 100.
+const SCORE_POINTS: ReadonlyArray<readonly [number, number]> = [
+  [0, 0],
+  [TEMP_DIFF_MEDIUM_C, 30],
+  [TEMP_DIFF_HIGH_C, 60],
+  [2, 100],
+];
+
+// Not yet used: needs the raw pulse waveform, which the DFRobot module doesn't give.
+//   [9] left/right area-under-systolic-peak ratio outside 0.95–1.05 → suspected stenosis
+//   [6] systolic rise time > 200 ms → suspected PAD (sensitivity 70%, specificity 71%)
+
+export type RetryReason = "weak" | "mismatch";
+
+// Why a reading can't be used, or null if it can.
+export function retryReason(r: Reading): RetryReason | null {
   if (r.hrLeft < MIN_VALID_BPM || r.hrRight < MIN_VALID_BPM) {
+    return "weak";
+  }
+  if (Math.abs(r.hrLeft - r.hrRight) > MAX_BPM_MISMATCH) {
+    return "mismatch";
+  }
+  return null;
+}
+
+export function tempDiffScore(tempDiff: number): number {
+  let prev: readonly [number, number] = [0, 0];
+  for (const point of SCORE_POINTS) {
+    if (tempDiff <= point[0]) {
+      const span = point[0] - prev[0];
+      const t = span > 0 ? (tempDiff - prev[0]) / span : 0;
+      return Math.round(prev[1] + t * (point[1] - prev[1]));
+    }
+    prev = point;
+  }
+  return 100;
+}
+
+// A bad reading (see retryReason) asks for a retry. Otherwise the risk comes from the left/right
+// fingertip temperature difference (see TEMP_DIFF_*); pulse rate is only a quality check.
+export function analyze(r: Reading): Outcome {
+  if (retryReason(r) !== null) {
     return { kind: "retry" };
   }
-  const hrDiff = Math.abs(r.hrLeft - r.hrRight);
-  const tempDiff = Math.abs(r.tempLeft - r.tempRight);
-  const score = Math.min(100, Math.round(hrDiff * 4 + tempDiff * 40));
+  const score = tempDiffScore(Math.abs(r.tempLeft - r.tempRight));
   let level: RiskLevel = "low";
   if (score >= 60) {
     level = "high";
