@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { ArmController } from "../components/vascguard/arms";
 import { SessionProvider } from "../components/vascguard/session";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -85,15 +86,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "VascGuard AI — คัดกรองความเสี่ยงหลอดเลือด" },
       {
         name: "description",
-        content:
-          "หน้าจอหุ่นยนต์ VascGuard AI ตรวจชีพจรและอุณหภูมิปลายนิ้วเพื่อคัดกรองความเสี่ยงหลอดเลือดส่วนปลาย",
+        content: "หน้าจอหุ่นยนต์ VascGuard AI ตรวจชีพจรและอุณหภูมิปลายนิ้วเพื่อคัดกรองความเสี่ยงหลอดเลือดส่วนปลาย",
       },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "VascGuard AI" },
       {
         property: "og:description",
-        content:
-          "หน้าจอหุ่นยนต์ VascGuard AI ตรวจชีพจรและอุณหภูมิปลายนิ้วเพื่อคัดกรองความเสี่ยงหลอดเลือดส่วนปลาย",
+        content: "หน้าจอหุ่นยนต์ VascGuard AI ตรวจชีพจรและอุณหภูมิปลายนิ้วเพื่อคัดกรองความเสี่ยงหลอดเลือดส่วนปลาย",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -143,6 +142,7 @@ function RootComponent() {
           <div className="relative size-full overflow-hidden print:h-auto print:overflow-visible">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
+            <ArmController />
           </div>
         </div>
       </SessionProvider>

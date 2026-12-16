@@ -27,8 +27,7 @@ function IntroPage(): ReactNode {
             ความเสี่ยง<span className="text-brand">หลอดเลือดส่วนปลาย</span>
           </h1>
           <p className="mt-[clamp(0.5rem,2.4vmin,1.25rem)] max-w-xl text-fluid-xl text-muted-foreground">
-            ตรวจแบบไม่รุกล้ำ
-            ด้วยการวิเคราะห์ความสมมาตรของสัญญาณชีพจรและอุณหภูมิจากปลายนิ้วทั้งสองข้าง
+            ตรวจแบบไม่รุกล้ำ ด้วยการวิเคราะห์ความสมมาตรของสัญญาณชีพจรและอุณหภูมิจากปลายนิ้วทั้งสองข้าง
           </p>
           <div className="mt-[clamp(0.75rem,3vmin,1.5rem)] flex flex-wrap gap-[clamp(0.4rem,1.5vmin,0.75rem)] text-fluid-base text-brand-deep">
             {["ตรวจไว", "แม่นยำ", "ไม่เจ็บ", "รู้ผลใน 30 วินาที"].map((t) => (

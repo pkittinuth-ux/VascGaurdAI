@@ -119,7 +119,13 @@ function Receipt({
   return (
     <article className="receipt w-full max-w-[22rem] rounded-sm bg-white px-5 py-6 text-[13px] leading-snug text-black shadow-[0_20px_50px_-20px_rgb(0_0_0/0.35)] print:mx-auto print:w-[72mm] print:max-w-none print:p-0 print:shadow-none">
       <header className="text-center">
-        <img src={logoUrl} alt="VascGuard AI" width={369} height={240} className="mx-auto h-16 w-auto" />
+        <img
+          src={logoUrl}
+          alt="VascGuard AI"
+          width={369}
+          height={240}
+          className="mx-auto h-16 w-auto"
+        />
         <div className="mt-2 text-[15px] font-bold">ผลการคัดกรองโรคเส้นหลอดเลือดตีบส่วนปลาย</div>
         <div className="text-[11px] tracking-wide">PERIPHERAL ARTERY DISEASE SCREENING</div>
       </header>

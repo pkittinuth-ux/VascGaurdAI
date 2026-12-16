@@ -59,8 +59,9 @@ function MeasuringPage(): ReactNode {
       <div className="grid w-full items-center gap-[clamp(0.75rem,4vmin,2.5rem)] portrait:grid-cols-2 landscape:grid-cols-[1fr_auto_1fr]">
         <VitalCard
           side="ปลายนิ้วซ้าย"
-          hr={sensor.live?.hrLeft ?? null}
-          temp={sensor.live?.tempLeft ?? null}
+          hr={sensor.liveSides.left?.hr ?? null}
+          temp={sensor.liveSides.left?.temp ?? null}
+          available={sensor.liveSides.left !== null}
         />
         <div className="flex flex-col items-center gap-[clamp(0.5rem,2vmin,1rem)] portrait:order-first portrait:col-span-2">
           <Ring value={left} total={MEASURE_SECONDS} label="วินาที" />
@@ -73,8 +74,9 @@ function MeasuringPage(): ReactNode {
         </div>
         <VitalCard
           side="ปลายนิ้วขวา"
-          hr={sensor.live?.hrRight ?? null}
-          temp={sensor.live?.tempRight ?? null}
+          hr={sensor.liveSides.right?.hr ?? null}
+          temp={sensor.liveSides.right?.temp ?? null}
+          available={sensor.liveSides.right !== null}
         />
       </div>
     </Shell>

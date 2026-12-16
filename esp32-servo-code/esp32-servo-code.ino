@@ -1,17 +1,20 @@
 // ==================================================
 // VascGuard AI — servo board: regular ESP32 (ESP32 Dev Module) + 2 PWM servos
 //
-//   Left servo  signal → GPIO17
-//   Right servo signal → GPIO16
+//   Left servo  signal → GPIO16
+//   Right servo signal → GPIO17
 //
 // 1. เชื่อมต่อ Wi-Fi (ชื่อ/รหัสผ่านอยู่ใน secrets.h)
 // 2. เชื่อมต่อ MQTT แล้วแจ้งสถานะ "online"
-// 3. รอคำสั่งจากเว็บ: ตอนเปิดหน้า "วิธีการตรวจ" แล้วพิมพ์องศา เว็บจะสั่งให้แขนทั้งสองข้างยกขึ้นไปที่องศานั้น
+// 3. รอคำสั่งจากเว็บ (ท่าแขนตามหน้าจอ, ขวา/ซ้าย, ซ้าย = 180 − ขวา; เว็บส่งซ้ำทุกครั้งที่กดปุ่ม):
+//    หน้าแรก/เริ่ม/หน้าอื่น ๆ  ขวา 0°  ซ้าย 180°
+//    หน้าวิธีตรวจ + ระหว่างวัด  ขวา 90° ซ้าย 90°
+//    หน้าผล: เต้น  ขวา 120°↔0°  ซ้าย 60°↔180°
 //
-// MQTT topics (base = tensai/vascguard/servo):
-//   <base>/cmd     {"cmd":"move","deg":120}          ส่งมาจากเว็บ: ทั้งสองข้างไปที่ 120°
-//                  {"cmd":"move","left":120,"right":60}  แยกซ้าย/ขวาก็ได้
-//   <base>/status  retained {"state":"online","left":120,"right":120}  หลังขยับเสร็จ
+// MQTT topics (base = tensai/dualservo — ที่อยู่เดียวกับโค้ด dual-servo ของทีม):
+//   <base>/cmd     {"angle":90,"left":90,"right":90}  ส่งมาจากเว็บ (หน้าวิธีการตรวจ)
+//                  มี left/right ใช้ค่าแยกข้าง ไม่มีก็ใช้ "angle" (หรือ "deg") ทั้งสองข้าง
+//   <base>/status  retained {"state":"online","left":90,"right":90}  หลังขยับเสร็จ
 //                  ("offline" = last will ถ้าบอร์ดหลุด)
 //
 // ไฟเลี้ยงเซอร์โว: ใช้แหล่งจ่ายแยก (เช่น 12 V ตามสเปกเซอร์โว) และต่อ GND ร่วมกับ ESP32
@@ -31,20 +34,26 @@
 // Servos
 // ==================================================
 
-constexpr int LEFT_PIN = 17;
-constexpr int RIGHT_PIN = 16;
+constexpr int LEFT_PIN = 16;
+constexpr int RIGHT_PIN = 17;
 
-// ความกว้างพัลส์ที่ 0° และ 180° (ส่วนใหญ่ 500–2500 µs) — ปรับได้ถ้าเซอร์โวดันสุดแล้วมีเสียงครืด
+// ช่วงหมุนทั้งหมดของเซอร์โว: 360 = เซอร์โว 360° (0–360°), ถ้าเป็นเซอร์โว 180° ให้ตั้ง 180
+// (มุมที่เกินช่วงจะถูกตัดไว้ที่มุมสูงสุด)
+constexpr float RANGE_DEG = 360;
+
+// ความกว้างพัลส์ที่ 0° และที่ RANGE_DEG (ส่วนใหญ่ 500–2500 µs) — ปรับได้ถ้าเซอร์โวดันสุดแล้วมีเสียงครืด
 constexpr int PULSE_MIN_US = 500;
 constexpr int PULSE_MAX_US = 2500;
 
 // ถ้าติดตั้งเซอร์โวสองข้างแบบกลับด้านกัน (กระจกเงา) ให้ตั้ง true กับข้างที่หมุนกลับ
-// แล้ว 120° บนเว็บจะทำให้ทั้งสองแขนยกขึ้นเหมือนกัน
+// (เว็บกลับด้านแขนซ้ายให้อยู่แล้ว: ซ้าย = 180 − ขวา ปกติจึงไม่ต้องตั้ง)
 constexpr bool LEFT_REVERSED = false;
 constexpr bool RIGHT_REVERSED = false;
 
 // มุมตอนเปิดเครื่อง (แขนลง) — เซอร์โวจะกระตุกไปที่มุมนี้ครั้งเดียวตอนจ่ายไฟ
-constexpr float START_DEG = 0;
+// ท่าพัก เหมือนที่เว็บสั่งบนหน้าแรก: ขวา 0°, ซ้าย 180°
+constexpr float LEFT_START_DEG = 180;
+constexpr float RIGHT_START_DEG = 0;
 
 // ความเร็วในการขยับ (องศา/วินาที) ให้แขนยกขึ้นนุ่ม ๆ
 constexpr float SPEED_DEG_PER_S = 90;
@@ -53,10 +62,10 @@ constexpr uint32_t STEP_MS = 20;
 Servo leftServo;
 Servo rightServo;
 
-float leftNow = START_DEG;
-float rightNow = START_DEG;
-float leftTarget = START_DEG;
-float rightTarget = START_DEG;
+float leftNow = LEFT_START_DEG;
+float rightNow = RIGHT_START_DEG;
+float leftTarget = LEFT_START_DEG;
+float rightTarget = RIGHT_START_DEG;
 bool reportWhenDone = false;
 uint32_t lastStep = 0;
 
@@ -66,8 +75,8 @@ uint32_t lastStep = 0;
 
 const char *MQTT_HOST = "broker.hivemq.com";
 constexpr uint16_t MQTT_PORT = 1883;
-const char *TOPIC_STATUS = "tensai/vascguard/servo/status";
-const char *TOPIC_CMD = "tensai/vascguard/servo/cmd";
+const char *TOPIC_STATUS = "tensai/dualservo/status";
+const char *TOPIC_CMD = "tensai/dualservo/cmd";
 
 constexpr uint32_t MQTT_RETRY_MS = 5000;
 
@@ -83,9 +92,9 @@ uint32_t lastMqttAttempt = 0;
 int toUs(float deg, bool reversed)
 {
   if (reversed)
-    deg = 180.0f - deg;
+    deg = RANGE_DEG - deg;
 
-  return lround(PULSE_MIN_US + (PULSE_MAX_US - PULSE_MIN_US) * deg / 180.0f);
+  return lround(PULSE_MIN_US + (PULSE_MAX_US - PULSE_MIN_US) * deg / RANGE_DEG);
 }
 
 void writeServos()
@@ -171,24 +180,29 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length)
   Serial.print("Command: ");
   Serial.println(msg);
 
-  if (msg.indexOf("\"move\"") < 0)
-    return;
+  // "angle" (หรือ "deg") = ทั้งสองข้าง, "left"/"right" = แยกข้าง (มีก็ใช้แทน)
+  float both = numberAfter(msg, "angle");
 
-  float both = numberAfter(msg, "deg");
+  if (both < 0)
+    both = numberAfter(msg, "deg");
+
   float left = numberAfter(msg, "left");
   float right = numberAfter(msg, "right");
 
-  if (both >= 0)
-  {
+  if (left < 0)
     left = both;
+
+  if (right < 0)
     right = both;
-  }
+
+  if (left < 0 && right < 0)
+    return;
 
   if (left >= 0)
-    leftTarget = constrain(left, 0.0f, 180.0f);
+    leftTarget = constrain(left, 0.0f, RANGE_DEG);
 
   if (right >= 0)
-    rightTarget = constrain(right, 0.0f, 180.0f);
+    rightTarget = constrain(right, 0.0f, RANGE_DEG);
 
   reportWhenDone = true;
 
@@ -248,7 +262,8 @@ void setup()
   rightServo.attach(RIGHT_PIN, PULSE_MIN_US, PULSE_MAX_US);
   writeServos();
 
-  Serial.printf("Servos: left GPIO%d, right GPIO%d, start %.0f deg\n", LEFT_PIN, RIGHT_PIN, START_DEG);
+  Serial.printf("Servos (0-%.0f deg): left GPIO%d starts at %.0f, right GPIO%d starts at %.0f\n", 
+                RANGE_DEG, LEFT_PIN, LEFT_START_DEG, RIGHT_PIN, RIGHT_START_DEG);
 
   WiFi.mode(WIFI_STA);
 

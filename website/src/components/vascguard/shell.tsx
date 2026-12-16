@@ -63,7 +63,9 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
       </header>
       {/* m-auto centres the screen when it fits and lets it scroll (not clip) when it doesn't. */}
       <main className="flex min-h-0 flex-1 animate-rise overflow-y-auto overscroll-contain print:block print:animate-none print:overflow-visible">
-        <div className="m-auto w-full py-[clamp(0.5rem,2.5vmin,1.5rem)] print:m-0 print:p-0">{children}</div>
+        <div className="m-auto w-full py-[clamp(0.5rem,2.5vmin,1.5rem)] print:m-0 print:p-0">
+          {children}
+        </div>
       </main>
     </div>
   );

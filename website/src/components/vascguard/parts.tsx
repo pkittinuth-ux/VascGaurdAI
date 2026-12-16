@@ -73,16 +73,22 @@ export function VitalCard({
   side,
   hr,
   temp,
+  available = true,
 }: {
   side: string;
   hr: number | null;
   temp: number | null;
+  // false: no reading from this side yet (no board, or its sensor isn't ready).
+  available?: boolean;
 }): ReactNode {
   return (
     <div className="glass w-full min-w-0 rounded-3xl p-[clamp(0.75rem,2.6vmin,1.25rem)]">
       <div className="mb-[clamp(0.25rem,1.5vmin,0.75rem)] inline-block rounded-full bg-warning px-[clamp(0.6rem,2vmin,1rem)] py-0.5 text-fluid-sm font-semibold text-brand-deep">
         {side}
       </div>
+      {available ? null : (
+        <div className="mb-1 text-fluid-sm font-semibold text-muted-foreground">Not available</div>
+      )}
       <div className="flex items-center gap-3">
         <HeartPulse className="size-[clamp(1.6rem,5vmin,2.5rem)] shrink-0 animate-beat text-pulse" />
         <div>
@@ -138,7 +144,9 @@ export function Ring({
         />
       </svg>
       <div className="text-center">
-        <div className="text-fluid-4xl leading-none font-bold tabular-nums text-brand-deep">{value}</div>
+        <div className="text-fluid-4xl leading-none font-bold tabular-nums text-brand-deep">
+          {value}
+        </div>
         <div className="text-fluid-base text-muted-foreground">{label}</div>
       </div>
     </div>

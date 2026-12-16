@@ -49,11 +49,7 @@ function ResultPage(): ReactNode {
           <div className="grid grid-cols-2 gap-[clamp(0.5rem,2vmin,1rem)]">
             {[
               ["ชีพจร ซ้าย / ขวา", `${Math.round(avg.hrLeft)} / ${Math.round(avg.hrRight)}`, "bpm"],
-              [
-                "อุณหภูมิ ซ้าย / ขวา",
-                `${avg.tempLeft.toFixed(1)} / ${avg.tempRight.toFixed(1)}`,
-                "°C",
-              ],
+              ["อุณหภูมิ ซ้าย / ขวา", `${avg.tempLeft.toFixed(1)} / ${avg.tempRight.toFixed(1)}`, "°C"],
               ["ส่วนต่างชีพจร", Math.abs(avg.hrLeft - avg.hrRight).toFixed(1), "bpm"],
               ["ส่วนต่างอุณหภูมิ", Math.abs(avg.tempLeft - avg.tempRight).toFixed(2), "°C"],
             ].map(([k, v, u]) => (

@@ -14,7 +14,13 @@ import type { Reading } from "./risk";
 //   { "left": { "heart_rate": 74, "board_temp_c": 32.6 }, "right": { ... } }
 
 export const MQTT_BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-export const DEFAULT_TOPIC = "tensai/max30102/+/telemetry";
+// The robot's two XIAO boards run the team's v2 sensor code: each publishes a reading every 4 s
+// to tensai/vascguard/20261207-v2/<its MAC address>/telemetry, with no left/right in the topic
+// or the message and no status/cmd topics (see sidesForUnlabelled for how sides are given).
+// The older left/right boards (esp32c6-code/xiao_l|r-recive-c6, tensai/max30102/xiao-c6-left|right)
+// are listened to as well (LEGACY_TOPIC), so either code works.
+export const DEFAULT_TOPIC = "tensai/vascguard/20261207-v2/+/telemetry";
+export const LEGACY_TOPIC = "tensai/max30102/+/telemetry";
 
 // Control protocol with the boards (firmware: esp32c6-code/xiao_l-recive-c6 and
 // esp32c6-code/xiao_r-recive-c6 — one XIAO ESP32-C6 + one sensor per half of the robot):
@@ -67,11 +73,16 @@ export interface Combined extends Sides {
   reading: Reading | null;
 }
 
+// value null: the board is there but its sensor has no reading yet (temperature null).
 export type Telemetry =
   | { kind: "both"; reading: Reading }
-  | { kind: "side"; side: Side | null; value: SideReading };
+  | { kind: "side"; side: Side | null; value: SideReading | null };
 
-const num = z.coerce.number();
+// A number, or a number sent as text.
+const num = z.union([z.number(), z.string().min(1)]).pipe(z.coerce.number());
+// The v2 code sends "board_temp_c":null until its sensor is ready: the board is online, but that
+// side has no reading yet (shown as Not available), rather than a temperature of 0.
+const maybeNum = num.nullable();
 const label = {
   side: z.string().optional(),
   hand: z.string().optional(),
@@ -79,8 +90,8 @@ const label = {
 };
 
 const SideFields = z.union([
-  z.object({ heart_rate: num, board_temp_c: num, ...label }),
-  z.object({ heart_rate: num, temp_c: num, ...label }),
+  z.object({ heart_rate: num, board_temp_c: maybeNum, ...label }),
+  z.object({ heart_rate: num, temp_c: maybeNum, ...label }),
   z.object({ hr: num, temp: num, ...label }),
 ]);
 type SideFieldsData = z.infer<typeof SideFields>;
@@ -95,14 +106,13 @@ function pulse(hr: number): number {
   return Math.max(0, hr);
 }
 
-function toSideReading(fields: SideFieldsData): SideReading {
+// null when the sensor has no temperature yet.
+function toSideReading(fields: SideFieldsData): SideReading | null {
   if ("hr" in fields) {
     return { hr: pulse(fields.hr), temp: fields.temp };
   }
-  return {
-    hr: pulse(fields.heart_rate),
-    temp: "board_temp_c" in fields ? fields.board_temp_c : fields.temp_c,
-  };
+  const temp = "board_temp_c" in fields ? fields.board_temp_c : fields.temp_c;
+  return temp === null ? null : { hr: pulse(fields.heart_rate), temp };
 }
 
 function sideFromText(text: string): Side | null {
@@ -116,9 +126,10 @@ function sideFromText(text: string): Side | null {
   return null;
 }
 
-// The deviceId segment of tensai/max30102/<deviceId>/telemetry.
-function deviceIdOf(topic: string): string {
-  return topic.split("/")[2] ?? "";
+// The deviceId: the topic segment just before the last one, e.g. xiao-c6-left in
+// tensai/max30102/xiao-c6-left/telemetry or the MAC in tensai/vascguard/20261207-v2/<MAC>/telemetry.
+export function deviceIdOf(topic: string): string {
+  return topic.split("/").at(-2) ?? "";
 }
 
 // Which half of the robot a board is on, from its deviceId (xiao-c6-left → "left");
@@ -134,26 +145,75 @@ export type BoardSide = Side | "both";
 // on are left out: the broker is public, so any other board on tensai/max30102/+ could show up.
 export type Boards = ReadonlyMap<string, BoardSide>;
 
-// Ready to measure once both sides are covered: a left and a right board, or one board that
-// sends both sides.
+// Boards whose topic and messages don't say left or right (the v2 code: its topic is its MAC).
+// Pin a board to a side here by its MAC (from the "MQTT topic:" line it prints at start-up),
+// e.g. new Map([["AABBCCDDEEFF", "left"]]). Unpinned boards are sorted by MAC and fill the free
+// sides in order: one board alone is left, and with two the lower MAC is left.
+export const PINNED_SIDES: ReadonlyMap<string, Side> = new Map<string, Side>();
+
+// Which side each of these unlabelled boards (by deviceId) is on, given the sides that boards
+// naming their side already cover. A board is left out only when no side is free.
+export function sidesForUnlabelled(
+  deviceIds: ReadonlyArray<string>,
+  taken: ReadonlySet<BoardSide>,
+  pinned: ReadonlyMap<string, Side> = PINNED_SIDES,
+): ReadonlyMap<string, Side> {
+  const result = new Map<string, Side>();
+  const used = new Set<BoardSide>(taken);
+  const unpinned: Array<string> = [];
+  for (const id of deviceIds) {
+    const side = pinned.get(id);
+    if (side === undefined) {
+      unpinned.push(id);
+    } else {
+      result.set(id, side);
+      used.add(side);
+    }
+  }
+  if (used.has("both")) {
+    return result;
+  }
+  const free = (["left", "right"] satisfies Array<Side>).filter((s) => !used.has(s));
+  const sorted = unpinned.toSorted();
+  free.forEach((side, i) => {
+    const id = sorted[i];
+    if (id !== undefined) {
+      result.set(id, side);
+    }
+  });
+  return result;
+}
+
+// Ready to go on once at least one sensor board is heard on MQTT (the servo board isn't needed).
+// A side with no board, or whose sensor isn't ready, shows Not available.
 export function boardsReady(boards: Boards): boolean {
-  const sides = new Set(boards.values());
-  return sides.has("both") || (sides.has("left") && sides.has("right"));
+  return boards.size > 0;
 }
 
 function fromMessage(topic: string, d: z.infer<typeof Message>): Telemetry {
   if ("hr_left" in d) {
     return {
       kind: "both",
-      reading: { hrLeft: d.hr_left, hrRight: d.hr_right, tempLeft: d.temp_left_c, tempRight: d.temp_right_c },
+      reading: {
+        hrLeft: d.hr_left,
+        hrRight: d.hr_right,
+        tempLeft: d.temp_left_c,
+        tempRight: d.temp_right_c,
+      },
     };
   }
   if ("hrL" in d) {
-    return { kind: "both", reading: { hrLeft: d.hrL, hrRight: d.hrR, tempLeft: d.tL, tempRight: d.tR } };
+    return {
+      kind: "both",
+      reading: { hrLeft: d.hrL, hrRight: d.hrR, tempLeft: d.tL, tempRight: d.tR },
+    };
   }
   if ("left" in d) {
     const left = toSideReading(d.left);
     const right = toSideReading(d.right);
+    if (left === null || right === null) {
+      return { kind: "side", side: left === null ? "right" : "left", value: left ?? right };
+    }
     return {
       kind: "both",
       reading: { hrLeft: left.hr, hrRight: right.hr, tempLeft: left.temp, tempRight: right.temp },
@@ -173,8 +233,8 @@ export function parseTelemetry(topic: string, raw: string): Telemetry | null {
   }
 }
 
-// Folds one message into the latest left/right readings and returns the combined reading once
-// both sides are known.
+// Folds one message into the latest left/right readings (null = Not available) and returns the
+// combined reading once both sides have one.
 export function combine(last: Sides, msg: Telemetry): Combined {
   if (msg.kind === "both") {
     const r = msg.reading;
