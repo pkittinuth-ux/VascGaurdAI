@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { useSession } from "@/components/vascguard/session";
 import { Shell } from "@/components/vascguard/shell";
+import { DEFAULT_TOPIC } from "@/lib/telemetry";
 
 export const Route = createFileRoute("/connecting")({
   head: () => ({ meta: [{ title: "VascGuard AI — กำลังเชื่อมต่อ" }] }),
@@ -14,14 +15,14 @@ export const Route = createFileRoute("/connecting")({
 // Opening this page connects to the MQTT broker and waits for the board's first reading;
 // it then moves on by itself.
 function ConnectingPage(): ReactNode {
-  const { sensor, topic } = useSession();
+  const { sensor } = useSession();
   const { connect } = sensor;
   const navigate = useNavigate();
 
   useEffect(() => {
     let left = false;
     const run = async (): Promise<void> => {
-      const ok = await connect(topic);
+      const ok = await connect(DEFAULT_TOPIC);
       if (!left) {
         await navigate({ to: ok ? "/guide" : "/device-not-found", replace: true });
       }
@@ -30,7 +31,7 @@ function ConnectingPage(): ReactNode {
     return (): void => {
       left = true;
     };
-  }, [connect, topic, navigate]);
+  }, [connect, navigate]);
 
   return (
     <Shell>
