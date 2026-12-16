@@ -48,7 +48,9 @@ function IntroPage(): ReactNode {
             </TouchButton>
           </div>
           <label className="mt-[clamp(0.75rem,3vmin,1.5rem)] flex flex-wrap items-center gap-2 text-fluid-sm text-muted-foreground">
-            <Plug className="size-[1.1em]" /> MQTT topic:
+            <Plug className="size-[1.1em]" />
+            <span className="h-0 basis-full" />
+            <span className="text-white">topic:</span>
             <input
               value={topic}
               onChange={(e) => {
