@@ -1,8 +1,8 @@
 // ==================================================
 // VascGuard AI — servo board: regular ESP32 (ESP32 Dev Module) + 2 PWM servos
 //
-//   Left servo  signal → GPIO16
-//   Right servo signal → GPIO17
+//   Left servo  signal → GPIO18
+//   Right servo signal → GPIO19
 //
 // 1. เชื่อมต่อ Wi-Fi (ชื่อ/รหัสผ่านอยู่ใน secrets.h)
 // 2. เชื่อมต่อ MQTT แล้วแจ้งสถานะ "online"
@@ -34,8 +34,8 @@
 // Servos
 // ==================================================
 
-constexpr int LEFT_PIN = 16;
-constexpr int RIGHT_PIN = 17;
+constexpr int LEFT_PIN = 18;
+constexpr int RIGHT_PIN = 19;
 
 // ช่วงหมุนทั้งหมดของเซอร์โว: 360 = เซอร์โว 360° (0–360°), ถ้าเป็นเซอร์โว 180° ให้ตั้ง 180
 // (มุมที่เกินช่วงจะถูกตัดไว้ที่มุมสูงสุด)

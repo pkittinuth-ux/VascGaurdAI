@@ -19,8 +19,8 @@ The arms move smoothly (90°/s). The servos are treated as 360° servos (0–360
 
 | Servo | ESP32 signal pin |
 | --- | --- |
-| Left arm | GPIO16 |
-| Right arm | GPIO17 |
+| Left arm | GPIO18 |
+| Right arm | GPIO19 |
 
 - Servo power → a separate supply at the servos' voltage. Never from the ESP32's 3V3/5V pins.
 - Servo GND → that supply's GND **and** an ESP32 GND (shared ground).

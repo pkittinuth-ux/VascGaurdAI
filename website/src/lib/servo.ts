@@ -3,8 +3,8 @@ import { z } from "zod";
 
 import { MQTT_BROKER_URL } from "./telemetry";
 
-// The robot's two arm servos are driven by a separate ESP32, servos on GPIO17 (right) and
-// GPIO16 (left), on the same public HiveMQ broker at `tensai/dualservo`. Two firmwares can run on it:
+// The robot's two arm servos are driven by a separate ESP32, servos on GPIO19 (right) and
+// GPIO18 (left), on the same public HiveMQ broker at `tensai/dualservo`. Two firmwares can run on it:
 //  - the team's dual-servo code: one PWM signal for both servos (0–180°).
 //      cmd {"angle":90}   status every 0.5 s {"servo1_cmd_deg":90,"target_angle":90,"moving":false,…}
 //  - esp32-servo-code/ in this repo: each arm on its own (0–360°).
